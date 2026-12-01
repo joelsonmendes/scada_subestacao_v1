@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simulador SCADA – Seccionadora de Bangu SE BG</title>
+<style>
+:root{color-scheme:dark;--bg:#0a1120;--panel:#111d30;--line:#2a3c54;--muted:#aabbd1;--orange:#ffab63;--cyan:#67daf0;font:15px system-ui,sans-serif;color:#edf4ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg)}.wrap{max-width:1550px;margin:auto;padding:0 20px}header,nav,.bar,.actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}header{padding:20px 0;justify-content:space-between;border-bottom:1px solid var(--line)}header strong{font-size:20px}small,.muted,footer{color:var(--muted)}.badge{border:1px solid #a66d46;color:var(--orange);padding:5px 9px;border-radius:6px;font-size:12px}nav{padding:14px 0}.bar{justify-content:space-between}h1{font-size:clamp(20px,3vw,30px);margin:0}h2{font-size:16px;margin:0 0 12px}button,select{font:inherit;color:inherit;background:#172841;border:1px solid #465d79;border-radius:6px;padding:7px 10px;cursor:pointer}button:hover{background:#244464}button:focus-visible,select:focus-visible,summary:focus-visible,svg [tabindex]:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}button.on,button.sel{border-color:var(--orange);color:var(--orange);background:#332316}button:disabled{opacity:.45;cursor:default}main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;margin:14px 0}.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}.box+.box{margin-top:12px}.board{background:#091220;overflow:auto}.canvas{overflow:auto}.canvas svg{width:100%;display:block;min-width:620px;height:auto}svg text{fill:#edf4ff;font-size:11px;font-family:system-ui;paint-order:stroke;stroke:#091220;stroke-width:2px}svg [data-i]{cursor:pointer}svg [data-i]:hover{filter:brightness(1.45)}.breaker-state{transition:fill .65s cubic-bezier(.22,1,.36,1),filter .65s ease,stroke .35s ease}.breaker-on{fill:#10b981}.breaker-off{fill:#ef4444}.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px}.on-line{color:var(--cyan)}.off-line{color:var(--muted)}.key-on{color:#34d399}.key-off{color:#f87171}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}.stat{border:1px solid var(--line);background:var(--panel);padding:10px;border-radius:7px}.stat strong{display:block;margin-top:5px}.warn{color:#ffc37d}.bad{color:#ff9d9d}#tags{font-size:13px}.scroll{overflow:auto;max-height:300px}table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;border-bottom:1px solid var(--line);padding:8px}th{background:#172841;position:sticky;top:0}td:first-child{white-space:nowrap}summary{cursor:pointer}.source{color:var(--cyan)}.blink{stroke:#ffd079}@media(prefers-reduced-motion:no-preference){.blink{animation:pulse 1s infinite}.switching-on{animation:switchOn .65s cubic-bezier(.22,1,.36,1)}.switching-off{animation:switchOff .65s cubic-bezier(.22,1,.36,1)}@keyframes pulse{50%{opacity:.45}}@keyframes switchOn{0%{fill:#ef4444;filter:drop-shadow(0 0 0 transparent);transform:scale(.86);transform-origin:center}55%{fill:#f59e0b;filter:drop-shadow(0 0 5px #f59e0b)}100%{fill:#10b981;filter:drop-shadow(0 0 4px #10b981);transform:scale(1)}}@keyframes switchOff{0%{fill:#10b981;filter:drop-shadow(0 0 4px #10b981);transform:scale(.86);transform-origin:center}55%{fill:#f59e0b;filter:drop-shadow(0 0 5px #f59e0b)}100%{fill:#ef4444;filter:drop-shadow(0 0 4px #ef4444);transform:scale(1)}}}dialog{background:var(--panel);color:inherit;border:1px solid #526989;border-radius:12px;width:min(480px,94vw);padding:20px}dialog::backdrop{background:#000a}.row{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}.msg{min-height:20px}footer{padding:18px 0;font-size:13px}p{line-height:1.45;margin:8px 0}@media(max-width:950px){main{grid-template-columns:1fr}}@media(max-width:550px){.wrap{padding:0 10px}.stats{grid-template-columns:1fr 1fr}}
+.brand{display:flex;align-items:center;flex-wrap:wrap;gap:14px}
+.box,.stat{border-color:rgba(249,115,22,.28)}
+:root{--energized:#facc15}
+.legend .on-line{color:var(--energized)}
+.brand img{display:block;width:156px;height:auto;padding:6px;background:#fff;border-radius:6px}
+</style></head><body><div class="wrap">
+<header><div class="brand"><img src="data:image/webp;base64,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" alt="SENAI Hub"><div><strong>Centro de operação · SCADA</strong><br><small>Laboratório virtual de supervisão elétrica</small></div></div><div class="actions"><span class="badge">SIMULAÇÃO OFFLINE</span><span id="clk" class="muted"></span></div></header>
+<nav aria-label="Seleção de instalação"><button id="t1">SE Bangu · 44 kV</button><button id="t2">Aeroporto · 750 Vcc</button><button id="loc">Comando remoto</button><button id="at">Transferência CA</button></nav>
+<div class="bar"><h1 id="ttl"></h1><span id="quality" class="badge"></span></div><div id="stats" class="stats"></div>
+<main><section class="box board"><div class="bar"><h2>Diagrama unifilar</h2><div class="actions" aria-label="Zoom"><button id="zout" aria-label="Reduzir zoom">−</button><button id="zreset">100%</button><button id="zin" aria-label="Ampliar zoom">+</button></div></div>
+<div class="canvas"><svg id="sv" viewBox="0 0 800 520" aria-label="Diagrama unifilar interativo"></svg></div>
+<div class="legend"><span class="on-line">━ Energizado</span><span class="off-line">┄ Desenergizado</span><span class="key-on">■ Verde: ligado/fechado</span><span class="key-off">■ Vermelho: desligado/aberto</span><span>F Fechado · A Aberto · … Em trânsito</span></div></section>
+<aside><section class="box"><h2>Inspeção do ponto</h2><div id="info">Selecione um componente no unifilar.</div></section>
+<section class="box"><h2>Telemetria simulada</h2><div id="tags"></div></section>
+<section class="box"><h2>Treinamento</h2><label for="scenario">Cenário</label> <select id="scenario"></select><div class="row"><button id="apply">Aplicar cenário</button><button id="rst">Reiniciar</button></div>
+<p id="scenarioResult" class="muted" role="status"></p><details><summary>Roteiro de operação</summary><p>Selecione um dispositivo, escolha Abrir ou Fechar e confirme em Executar. Compare posição e energização antes e depois.</p><p>Em Bangu, investigue a perda de uma entrada com o acoplamento disponível. Em Aeroporto, observe a transferência CA e a perda de comunicação. Reconheça os alarmes e confira a sequência de eventos.</p></details></section></aside></main>
+<section class="box"><div class="bar"><h2>Alarmes <span id="alarmCount" class="warn"></span></h2><div class="actions"><label for="filter">Exibir</label><select id="filter"><option value="pending">Ativos ou pendentes</option><option value="all">Todos</option></select></div></div><div id="alm" class="scroll"></div></section>
+<section class="box"><div class="bar"><h2>Sequência de eventos</h2><button id="export">Exportar CSV</button></div><div id="log" class="scroll"></div></section>
+<footer><details><summary>Premissas e referências de mercado</summary><p>O unifilar representa o modelo didático do arquivo-base. Tensões são estados nominais e a corrente CC usa carga didática fixa de 400 A por via energizada, compartilhada igualmente entre conjuntos ativos. Os dois painéis são independentes. A perda de comunicação invalida a telemetria, mantém a última indicação visível no diagrama e bloqueia comandos remotos. A transferência está restrita à perda de uma fonte CA, com abertura do disjuntor de entrada indisponível antes do fechamento do acoplamento. Retorno e normalização são manuais. Em Bangu, os circuitos de mesma origem são tratados como fonte equivalente para o bloqueio didático de paralelismo entre origens distintas.</p>
+<p>Referências de produto: <a class="source" href="https://www.elipse.com.br/produto/elipse-power/">Elipse Power</a> · <a class="source" href="https://www.elipse.com.br/case/elipse-power-automatiza-subestacao-padre-fialho-da-energisa/">Caso Energisa / Padre Fialho</a> · <a class="source" href="https://www.gevernova.com/software/products/gridos/advanced-distribution-management-system">GE Vernova GridOS ADMS</a> · <a class="source" href="https://www.se.com/ww/en/work/solutions/electric-utilities/smart-grid/software-and-services/">Schneider Electric EcoStruxure ADMS</a> · <a class="source" href="https://www.hitachienergy.com/products-and-solutions/grid-and-generation-management-network-manager/network-manager-advanced-distribution-management-system-adms">Hitachi Energy Network Manager ADMS</a>.</p></details>
+<p>O simulador educacional não substitui projeto executivo, capacitação presencial obrigatória ou validação de segurança em campo.</p></footer></div><dialog id="dlg" aria-label="Comando do equipamento"></dialog>
+<dialog id="urban" aria-labelledby="urban-title" style="width:min(920px,96vw)">
+<div class="bar"><h2 id="urban-title">Distribuição urbana · Rede didática</h2><button type="button" id="urban-back">Voltar ao SCADA</button></div>
+<p class="muted">Mapa esquemático, sem escala. Bairros, topologia e tempos fictícios. Referência conceitual: NDU 006 da Energisa.</p>
+<style>
+#urban .districts{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px}
+#urban .district{padding:12px;border:1px solid rgba(249,115,22,.28);border-radius:8px;background:#172841}
+#urban .device.closed{background:#087452}
+#urban .device.open{background:#a52230}
+@media(prefers-reduced-motion:no-preference){#urban .device{transition:background .45s}}
+</style>
+<div class="districts">
+<div class="district">Bairro Alfa <p id="urban-a"></p><button class="device" id="urban-rl"></button></div>
+<div class="district">Bairro Beta <p id="urban-b"></p><button class="device" id="urban-isolate"></button></div>
+<div class="district">Bairro Gama <p id="urban-c"></p><button class="device" id="urban-tie"></button></div>
+<div class="district">Bairro Delta <p id="urban-d"></p><strong>Alimentador B</strong></div>
+</div>
+<p class="muted">Ordem dos trechos, da esquerda para a direita: alimentador A, religador RL-A, Beta, chave de isolamento, Gama, interligação NA e alimentador B.</p>
+<div class="row"><button id="urban-transient">Falta transitória em Beta</button><button id="urban-permanent">Falta permanente em Beta</button><button id="urban-reset">Reiniciar exercício</button></div>
+<p id="urban-status" role="status"></p>
+<details open><summary>Sequência de eventos</summary><ol id="urban-events" class="scroll"></ol></details>
+<p class="muted">Simulação educacional. As manobras e os ajustes do exercício não substituem validação de segurança em campo.</p>
+</dialog>
+<script>
+const G='var(--energized)',R='#67788f',SV=document.getElementById('sv');
+const init=()=>({D17I:1,D17S:1,D27I:1,D27S:1,FB10:1,D57:1,D56:1,DB55:1,D52I:1,D47I:1,D47S:1,D52S:1,D33:1,D32:1,D31:1,s17I:1,s17S:0,s27I:1,s27S:0,AC1:1,AC2:1,TIE:0,PS1:1,PS2:1,RC1:1,RC2:1,CB1:1,CB2:1,DC21:1,DC22:1,DC23:1,DC24:1,DC25:1,DC26:1,sAC1:1,sAC2:1,f1:0,f2:0});
+let st=init(),mv={},sel=null,spring={},transition={},cmd=null,local=false,view=1,auto=true;
+const INFO={
+breaker:['Disjuntor','Equipamento capaz de abrir e fechar o circuito, inclusive sob corrente de curto-circuito. Aqui: F indica posição fechada e A indica posição aberta.'],
+bus:['Barramento','Barra condutora que reúne vários circuitos num mesmo ponto elétrico. Alimentadores entram e saem dela. Se a barra está energizada, tudo ligado a ela por disjuntor fechado recebe tensão.'],
+feeder:['Alimentador de entrada','Linha vinda da concessionária (SE DD e SE AV) que traz energia em 44 kV. Duas fontes dão redundância: se uma falha, a outra assume.'],
+FB10:['Seccionamento da barra (FB10)','Faz a ligação entre as duas metades do barramento de 44 kV. Fechado, as metades ficam em paralelo; aberto, operam isoladas.'],
+DB55:['Disjuntor de acoplamento DB55','Une as duas seções do barramento de 4,4 kV. Permite que uma só transformadora (TS1 ou TS2) alimente as duas seções.'],
+TS:['Transformador de serviço (TS1/TS2)','Reduz 44 kV para 4,4 kV para alimentar cargas de serviço da estação (iluminação, sinalização, ventilação).'],
+TRE:['Transformador do retificador (TRE)','Reduz a tensão para o retificador. A saída do retificador gera a tensão contínua (CC) da catenária que move os trens.'],
+RE:['Retificador (RE)','Converte corrente alternada em contínua, com diodos. É a ponta final da subestação de tração: alimenta a rede aérea.'],
+TA:['Transformador de serviços auxiliares (TA)','Alimenta cargas auxiliares da própria subestação: carregadores de bateria, iluminação, comando.'],
+TP:['Transformador de potencial (TPB)','Reduz a tensão para níveis de medição e proteção, sem carga de potência. Mede a presença de tensão na barra.'],
+F:['Seccionadora/fusível','Elemento de isolamento visível ou proteção. Permite isolar um trecho para manutenção com segurança.']};
+const NAMES={D17I:'D17I',D17S:'D17S',D27I:'D27I',D27S:'D27S'};
+function role0(id){
+ if(/^D(17|27)/.test(id))return 'Disjuntor de entrada do circuito '+id.slice(1,4)+'. Conecta a linha da concessionária à barra de 44 kV.';
+ if(id=='D57'||id=='D56')return 'Alimenta o transformador de serviço e, através dele, o barramento de 4,4 kV.';
+ if(/^D3[123]$/.test(id))return 'Alimentador de tração: leva 44 kV ao transformador e retificador.';
+ if(/^D(52|47)/.test(id))return 'Alimentador de 4,4 kV para cargas de serviço.';
+ return 'Disjuntor de acoplamento.'}
+function setInfo(k,id){
+ let [t,d]=INFO[k]||INFO.F;
+ if(k=='breaker'){t='Disjuntor '+id+' – '+(st[id]?'FECHADO':'ABERTO');d+=' '+role(id)}
+ document.getElementById('info').innerHTML='<b>'+t+'</b>'+d}
+const L=(a,b,c,d,on,w=3)=>`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${on?G:R}" stroke-width="${w}" stroke-dasharray="${on?"none":"5 4"}"/>`;
+const T=(x,y,s,a='middle')=>`<text x="${x}" y="${y}" text-anchor="${a}">${s}</text>`;
+const B=(id,x,y)=>{const moving=mv[id],change=transition[id],anim=change&&change.until>Date.now()?(change.to?' switching-on':' switching-off'):'';return `<g data-i="breaker" data-b="${id}" tabindex="0" role="button" aria-label="${id}: ${moving?'em trânsito':st[id]?'fechado':'aberto'}"><rect x="${x-8}" y="${y-9}" width="16" height="18" rx="2" class="breaker-state ${st[id]?'breaker-on':'breaker-off'}${moving?' blink':''}${anim}" stroke="${sel===id?'#ffab63':'#dbeafe'}" stroke-width="${sel===id?'2.4':'1.2'}"/><text x="${x}" y="${y+4}" text-anchor="middle" style="stroke:none;font-weight:800">${moving?'…':st[id]?'F':'A'}</text></g>`+T(x+11,y+4,id,'start')};
+const C=(x,y,r=8,k='TS')=>`<circle data-i="${k}" cx="${x}" cy="${y}" r="${r}" fill="#000" stroke="#fff" stroke-width="1.3"/>`;
+function calcA(){
+ const a=(st.D17I&&st.s17I)||(st.D17S&&st.s17S),b=(st.D27I&&st.s27I)||(st.D27S&&st.s27S);
+ const l=a||(st.FB10&&b),r=b||(st.FB10&&a);
+ const x=st.D57&&l,y=st.D56&&r;
+ return{l,r,A:x||(st.DB55&&y),B:y||(st.DB55&&x)}}
+function draw1(){
+ const e=calc();let s='';
+ s+=L(10,231,412,231,e.l,4)+L(424,231,780,231,e.r,4)+L(412,231,424,231,st.FB10&&(e.l||e.r),4);
+ s+=B('FB10',418,231)+T(776,223,'44 kVca','end');
+ const ins=[['D17I',270,'17I','l','SE DD','CIRC 17I'],['D17S',368,'17S','l','SE AV','CIRC 17S'],['D27I',463,'27I','r','SE DD','CIRC 27I'],['D27S',556,'27S','r','SE AV','CIRC 27S']];
+ for(const[id,x,k,bs,n,c]of ins){const sl=st['s'+k],bl=e[bs];
+  s+=L(x,231,x,207,bl)+L(x,207,x,112,sl||(st[id]&&bl));
+  s+=`<polygon points="${x-5},116 ${x+5},116 ${x},106" fill="${sl?G:R}"/>`;
+  s+=B(id,x,207);
+  s+=`<g data-i="feeder" data-s="${k}">`+T(x,86,n)+T(x,96,c)+`</g>`;
+  s+=T(x+5,170,'F'+k,'start')+C(x,160,3,'F')}
+ for(const[id,x,bs]of[['D33',76,'l'],['D32',219,'l'],['D31',603,'r']]){
+  const on=st[id]&&e[bs],n={D33:['TRE1','RE3'],D32:['TRE2','RE2'],D31:['TRE1','RE1']}[id];
+  s+=L(x,231,x,401,e[bs])+L(x,401,x,500,on)+B(id,x,401)+T(x-5,350,'F'+id.slice(1),'end')+C(x,346,3,'F');
+  s+=C(x,440,9,'TRE')+C(x,448,9,'TRE')+T(x-14,436,n[0],'end')+`<rect data-i="RE" x="${x-28}" y="466" width="56" height="20" fill="#000" stroke="${on?G:R}" stroke-dasharray="3 2"/>`+T(x,480,n[1])}
+ for(const[x,bs,n]of[[140,'l','TA1'],[706,'r','TA2']]){s+=L(x,231,x,158,e[bs])+C(x,150,9,'TA')+T(x+14,153,n,'start')+T(x,125,'SERVIÇOS')+T(x,135,'AUXILIARES')}
+ for(const[x,bs,n]of[[121,'l','TPB1'],[722,'r','TPB2']]){s+=L(x,231,x,255,e[bs])+C(x,265,9,'TP')+T(x+13,268,n,'start')}
+ s+=L(357,231,357,305,e.l)+L(488,231,488,305,e.r);
+ s+=C(357,314,8,'TS')+T(342,317,'TS1','end')+C(488,314,8,'TS')+T(473,317,'TS2','end');
+ s+=L(357,322,357,341,e.l)+L(488,322,488,341,e.r);
+ s+=B('D57',357,341)+B('D56',488,341)+L(357,347,357,430,e.A)+L(488,347,488,430,e.B);
+ s+=L(310,430,417,430,e.A,4)+L(417,430,510,430,e.B,4)+B('DB55',417,430)+T(520,424,'4.4 kVca','start');
+ for(const[id,x,bs]of[['D52I',325,'A'],['D47I',382,'A'],['D47S',444,'B'],['D52S',500,'B']]){
+  s+=L(x,430,x,455,e[bs])+L(x,455,x,500,st[id]&&e[bs])+B(id,x,455)}
+ SV.innerHTML=s;}
+const FD=['DC21','DC22','DC23','DC24','DC25','DC26'],TRK={DC21:'W205CR',DC22:'W204CR',DC23:'W203CR',DC24:'E205CR',DC25:'E104CR',DC26:'E103CR'},FX={DC21:110,DC22:210,DC23:310,DC24:470,DC25:570,DC26:670};
+const ROLE2={AC:'Disjuntor de entrada CA: liga a linha da concessionária ao barramento CA do conjunto.',TI:'Disjuntor de transferência (TIE): interliga as duas linhas CA. Fechado, uma linha alimenta os dois conjuntos.',PS:'Disjuntor de alimentação do conjunto transformador/retificador.',RC:'Disjuntor do retificador (lado CA): protege o transformador de tração.',CB:'Disjuntor CC principal: liga a saída do retificador ao barramento CC de 750 V.',DC:'Disjuntor alimentador CC: energiza a seção do terceiro trilho (via).'};
+INFO.RECT=['Retificador (R1/R2)','Converte CA em CC (750 V) com diodos. Use o painel de treinamento para simular alta temperatura e abertura do disjuntor CC.'];
+INFO.TRK=['Seção de via (terceiro trilho)','Trecho energizado em 750 V CC que alimenta os trens. W = via oeste, E = via leste. Se o alimentador abrir, o trecho fica sem tração.'];
+function role(id){return ROLE2[id.slice(0,2)]||role0(id)}
+function calc2(){
+ const l1=!!(st.sAC1&&st.AC1),l2=!!(st.sAC2&&st.AC2);
+ const n1=l1||(st.TIE&&l2),n2=l2||(st.TIE&&l1);
+ const u1=n1&&st.PS1&&st.RC1,u2=n2&&st.PS2&&st.RC2;
+ const p1=u1&&!st.f1,p2=u2&&!st.f2,c1=p1&&st.CB1,c2=p2&&st.CB2,dc=c1||c2;
+ const o={l1,l2,n1,n2,u1,u2,p1,p2,c1,c2,dc};
+ FD.forEach(k=>o[k]=dc&&st[k]);return o}
+function calc(){return{...calcA(),...calc2()}}
+const BK=B;
+function draw2(){
+ const e=calc();let s='';
+ for(const[k,x,n]of[['AC2',220,'ALIM. CA 2'],['AC1',580,'ALIM. CA 1']]){const sr=st['s'+k];
+  s+=`<g data-i='feeder' data-s='${k}'>`+T(x,16,n)+`<polygon points='${x-5},20 ${x+5},20 ${x},30' fill='${sr?G:R}'/></g>`+L(x,30,x,51,sr)+BK(k,x,60)+L(x,69,x,100,(k==="AC1"?e.n1:e.n2))}
+ s+=L(220,100,392,100,e.n2,3)+L(408,100,580,100,e.n1,3)+BK('TIE',400,100)+T(400,82,'Acoplamento CA · TIE');
+ const act=(e.c1?1:0)+(e.c2?1:0),nf=FD.filter(k=>e[k]).length;
+ for(const[k,x,n,u,p,c,f]of[[2,220,e.n2,e.u2,e.p2,e.c2,st.f2],[1,580,e.n1,e.u1,e.p1,e.c1,st.f1]]){
+  s+=L(x,100,x,131,n)+BK('PS'+k,x,140)+L(x,149,x,176,n&&st['PS'+k])+BK('RC'+k,x,185)+L(x,194,x,220,u);
+  s+=C(x,228,8,'TRE')+C(x,238,8,'TRE')+T(x+14,236,'T'+k,'start')+L(x,246,x,264,u);
+  s+=`<polygon data-i='RECT' data-r='${k}' style='cursor:pointer' points='${x-8},264 ${x+8},264 ${x},278' fill='${f?'#fd0':p?G:R}'/>`+T(x+14,274,'R'+k,'start')+(f?`<text x='${x-14}' y='274' text-anchor='end' style='fill:#fd0'>Temperatura alta</text>`:'');
+  s+=L(x,278,x,311,p)+BK('CB'+k,x,320)+T(x-11,323,(c?Math.round(nf*400/act):0)+' A','end')+L(x,329,x,360,e.dc)}
+ s+=L(100,360,700,360,e.dc,5)+T(110,350,'Tensão da barra: '+(e.dc?750:0)+' V','start')+T(700,350,'BARRAMENTO CC 750 V','end');
+ for(const k of FD){const x=FX[k],on=e[k];
+  s+=L(x,360,x,391,e.dc)+BK(k,x,400)+L(x,409,x,442,on)+`<g data-i='TRK'>`+L(x-35,446,x+35,446,on,6)+T(x,462,TRK[k])+T(x,474,on?'750 V':'0 V')+`</g>`}
+ SV.innerHTML=s}
+const $=id=>document.getElementById(id);
+const dlg=$('dlg');
+const monitored={l:['44 kV · Barra esquerda',44,1],r:['44 kV · Barra direita',44,1],A:['4,4 kV · Barra A',4.4,1],B:['4,4 kV · Barra B',4.4,1],n1:['Entrada CA · Conjunto 1',null,2],n2:['Entrada CA · Conjunto 2',null,2],dc:['Barramento CC',0.75,2]};
+FD.forEach(k=>monitored[k]=[k+' · '+TRK[k],0.75,2]);
+const scenarios={
+ 1:[['s17I','Perda / retorno da entrada 17I'],['s27I','Perda / retorno da entrada 27I'],['s17S','Indisponibilidade / retorno 17S'],['s27S','Indisponibilidade / retorno 27S'],['comm','Perda / retorno de comunicação']],
+ 2:[['sAC1','Perda / retorno da fonte CA 1'],['sAC2','Perda / retorno da fonte CA 2'],['f1','Temperatura alta / normal R1'],['f2','Temperatura alta / normal R2'],['comm','Perda / retorno de comunicação']]
+};
+let comm={1:true,2:true}, transfer=null, point=null, zoom=100, seq=0;
+const alarms=new Map(), events=[], lastDiagram={};
+const now=()=>new Date().toLocaleTimeString('pt-BR',{hour12:false,fractionalSecondDigits:3});
+function setDevice(id,to){
+ const next=Number(to),prior=st[id];
+ st[id]=next;
+ if(prior!==next)transition[id]={to:next,until:Date.now()+700};
+}
+function record(kind,message){
+ events.unshift({id:++seq,time:now(),kind,message});
+ if(events.length>1500)events.pop();
+ $('log').innerHTML=table(['Seq.','Hora local','Tipo','Descrição'],events.slice(0,100).map(e=>[e.id,e.time,e.kind,e.message]));
+}
+const table=(heads,rows)=>'<table><thead><tr>'+heads.map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+function condition(key,active,pri,message){
+ const prior=alarms.get(key);
+ if(Boolean(prior?.active)===active)return;
+ if(active)alarms.set(key,{active:true,ack:false,pri,message,time:now()});
+ else {prior.active=false;prior.time=now()}
+ record(active?'ALARME':'NORMALIZAÇÃO',message+(active?'':' · condição normalizada'));
+}
+function refreshAlarms(){
+ const list=[...alarms.entries()];
+ $('alarmCount').textContent='· '+list.filter(([,a])=>a.active).length+' ativos · '+list.filter(([,a])=>!a.ack).length+' sem reconhecimento';
+ const rows=list.filter(([,a])=>$('filter').value==='all'||a.active||!a.ack)
+  .sort(([,a],[,b])=> Number(b.active)-Number(a.active)||a.pri-b.pri)
+  .map(([k,a])=>[a.time,'P'+a.pri,a.message,a.active?'Ativo':'Normalizado',a.ack?'Reconhecido':'<button data-ack="'+k+'">Reconhecer</button>']);
+ $('alm').innerHTML=rows.length?table(['Hora local','Prioridade','Descrição','Condição','Reconhecimento'],rows):'<p class="muted">Nenhum alarme para este filtro.</p>';
+}
+function watch(){
+ const e=calc();
+ for(const [k,[name]] of Object.entries(monitored))condition(k,!e[k],k==='dc'||k==='l'||k==='r'?1:2,name+' sem tensão');
+ [1,2].forEach(n=>{
+  condition('comm'+n,!comm[n],1,(n===1?'SE Bangu':'Aeroporto')+' · comunicação indisponível');
+  condition('f'+n,!!st['f'+n],2,'R'+n+' · alta temperatura');
+ });
+ refreshAlarms();
+ scheduleTransfer();
+}
+function scheduleTransfer(){
+ const lost=st.sAC1===st.sAC2?null:st.sAC1?'AC2':'AC1';
+ const live=lost==='AC1'?'AC2':'AC1';
+ const eligible=auto&&lost&&st[live]&&!st.TIE&&!mv.TIE&&!mv.AC1&&!mv.AC2;
+ if(!eligible||transfer?.lost!==lost){clearTimeout(transfer?.timer);transfer=null}
+ if(!eligible||transfer)return;
+ transfer={lost,timer:setTimeout(()=>{
+  transfer=null;
+  setDevice(lost,0);
+  record('AUTOMÁTICO',lost+' aberto · entrada indisponível');
+  setDevice('TIE',1);
+  record('AUTOMÁTICO','TIE fechado após isolamento da entrada indisponível');
+  watch();draw();
+ },2000)};
+}
+function block(id,to){
+ const n=['AC1','AC2','TIE','PS1','PS2','RC1','RC2','CB1','CB2',...FD].includes(id)?2:1;
+ if(!comm[n])return 'Telemetria indisponível.';
+ if(local)return 'Seletora em LOCAL.';
+ if(mv[id])return 'Dispositivo em movimento.';
+ if(st[id]===to)return 'Dispositivo já está na posição solicitada.';
+ if(!to)return '';
+ if(spring[id]>Date.now())return 'Mola em carregamento simulado.';
+ if(id==='TIE'&&(st.AC1&&st.AC2||mv.AC1||mv.AC2))return 'Abra uma entrada CA e aguarde a confirmação de posição.';
+ if(/^AC[12]$/.test(id)&&(st.TIE||mv.TIE))return 'Abra o TIE e aguarde a confirmação de posição.';
+ if(/^CB[12]$/.test(id)&&st['f'+id.at(-1)])return 'Retificador em falha térmica.';
+ const inputs=['D17I','D17S','D27I','D27S'];
+ if(id==='FB10'||inputs.includes(id)){
+  const candidate={...st,[id]:1};
+  const fed=(source,ids)=>ids.some(k=>k.endsWith(source)&&(candidate[k]||mv[k]?.to===1)&&candidate['s'+k.slice(1)]);
+  const left=inputs.slice(0,2),right=inputs.slice(2);
+  const mixed=ids=>fed('I',ids)&&fed('S',ids);
+  if(mixed(left)||mixed(right)||((candidate.FB10||mv.FB10?.to===1)&&mixed(inputs)))return 'Paralelismo didático entre origens SE DD e SE AV bloqueado.';
+ }
+}
+function renderDlg(message=''){
+ const id=sel;
+ dlg.innerHTML='<h2>Comando · '+id+'</h2><p>Posição indicada: '+(!comm[view]?'indisponível':st[id]?'fechada':'aberta')+'</p><p>Seleção e confirmação de manobra simulada.</p><div class="row"><button data-c="0" aria-pressed="'+(cmd===0)+'" class="'+(cmd===0?'sel':'')+'">Abrir</button><button data-c="1" aria-pressed="'+(cmd===1)+'" class="'+(cmd===1?'sel':'')+'">Fechar</button></div><div class="row"><button id="execute" '+(cmd===null?'disabled':'')+'>Executar</button><button id="cancel">Cancelar</button></div><p class="msg warn" role="status">'+message+'</p>';
+}
+function closeDlg(){
+ dlg.close();sel=null;cmd=null;draw();
+}
+dlg.addEventListener('cancel',e=>{e.preventDefault();closeDlg()});
+dlg.onclick=e=>{
+ const b=e.target.closest('button');
+ if(!b)return;
+ if(b.dataset.c!==undefined){cmd=Number(b.dataset.c);renderDlg();$('execute').focus()}
+ if(b.id==='cancel')closeDlg();
+ if(b.id==='execute')execute();
+};
+function execute(){
+ const id=sel,to=cmd,reason=block(id,to),action=to?'fechar':'abrir';
+ if(reason){record('BLOQUEIO',id+' · '+action+' · '+reason);renderDlg(reason);$('execute').focus();return}
+ record('COMANDO',id+' · solicitado '+action);
+ mv[id]={to,timer:setTimeout(()=>{
+  delete mv[id];
+  const denied=block(id,to);
+  if(denied)record('BLOQUEIO',id+' · confirmação cancelada · '+denied);
+  else{
+   setDevice(id,to);
+   if(to)spring[id]=Date.now()+6000;
+   record('RETORNO',id+' · '+(to?'fechado':'aberto'));
+  }
+  watch();draw();
+ },to?1500:900)};
+ closeDlg();watch();
+}
+function inspect(){
+ if(!point){$('info').textContent='Selecione um componente no unifilar.';return}
+ const {kind,id}=point;
+ if(kind==='breaker'){
+  const name=id==='FB10'?INFO.FB10[0]:'Dispositivo '+id;
+  $('info').innerHTML='<strong>'+name+'</strong><p>'+(!comm[view]?'Indicação indisponível':mv[id]?'Em trânsito':st[id]?'Fechado':'Aberto')+'</p><small>'+(id==='FB10'?INFO.FB10[1]:role(id))+'</small>';
+ }else{
+  const [name,description]=INFO[kind]||INFO.F;
+  $('info').innerHTML='<strong>'+name+'</strong><p>'+description+'</p>';
+ }
+}
+function selectPoint(el){
+ const kind=el.dataset.i,id=el.dataset.b;
+ point={kind,id};
+ if(kind==='breaker'){sel=id;cmd=null;renderDlg();dlg.showModal()}
+ inspect();
+}
+SV.addEventListener('click',e=>{const el=e.target.closest('[data-i]');if(el)selectPoint(el)});
+SV.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const el=e.target.closest('[data-i]');if(el){e.preventDefault();selectPoint(el)}}});
+function draw(){
+ const focus=document.activeElement?.dataset.b;
+ if(comm[view]||!lastDiagram[view]){
+  if(view===2)draw2();else draw1();
+  lastDiagram[view]=SV.innerHTML;
+ }else SV.innerHTML=lastDiagram[view];
+ if(focus)SV.querySelector('[data-b="'+focus+'"]')?.focus();
+ const e=calc(),valid=comm[view];
+ $('ttl').textContent=view===1?'SE Bangu · Seccionadora 44 kV':'Aeroporto · Alimentação de tração';
+ $('quality').textContent=valid?'Telemetria válida · simulada':'Telemetria inválida · última indicação';
+ $('quality').className='badge '+(valid?'':'bad');
+ const tags=Object.entries(monitored).filter(([,v])=>v[2]===view);
+ const value=(k,v)=>!valid?'—':v===null?(e[k]?'Com tensão':'Sem tensão'):(e[k]?v===0.75?'750 Vcc':v.toLocaleString('pt-BR')+' kV':'0 V');
+ $('tags').innerHTML=table(['Ponto','Indicação'],tags.map(([k,[name,v]])=>[name,value(k,v)]));
+ const total=tags.filter(([k])=>e[k]).length;
+ const stat=(label,v)=>'<div class="stat"><small>'+label+'</small><strong>'+v+'</strong></div>';
+ $('stats').innerHTML=stat('Pontos energizados',valid?total+' / '+tags.length:'Indisponível')+stat('Comando',local?'Local':'Remoto')+stat('Transferência CA',view===1?'Painel Aeroporto':transfer?'Temporizando':!auto?'Desabilitada':st.TIE?'TIE fechado':'Habilitada');
+ $('loc').textContent=local?'Comando local':'Comando remoto';
+ $('at').textContent='Transferência CA: '+(auto?'habilitada':'desabilitada');
+ $('at').disabled=view!==2;
+ for(const v of [1,2]){$('t'+v).classList.toggle('on',v===view);$('t'+v).setAttribute('aria-pressed',v===view)}
+ inspect();
+}
+function setView(v){
+ view=v;point=null;$('scenarioResult').textContent='';
+ $('scenario').replaceChildren(...scenarios[v].map(([k,label])=>new Option(label,k)));
+ draw();
+}
+$('t1').onclick=()=>setView(1);
+$('t2').onclick=()=>setView(2);
+$('loc').onclick=()=>{local=!local;record('MODO',local?'Seletora em LOCAL':'Seletora em REMOTO');draw()};
+$('at').onclick=()=>{auto=!auto;record('MODO','Transferência automática '+(auto?'habilitada':'desabilitada'));watch();draw()};
+$('apply').onclick=()=>{
+ const k=$('scenario').value;
+ if(k==='comm')comm[view]=!comm[view];
+ else{
+  const prior=st[k];st[k]=Number(!prior);
+  const origin=(ids,source)=>ids.some(id=>id.endsWith(source)&&st[id]&&st['s'+id.slice(1)]);
+  const left=['D17I','D17S'],right=['D27I','D27S'];
+  const mixed=ids=>origin(ids,'I')&&origin(ids,'S');
+  if(view===1&&st[k]&&(mixed(left)||mixed(right)||(st.FB10&&mixed([...left,...right])))){
+   st[k]=prior;$('scenarioResult').textContent='Restabelecimento bloqueado: paralelismo entre origens distintas.';record('BLOQUEIO','Restabelecimento '+k.slice(1)+' · paralelismo entre origens distintas');return;
+  }
+  if(k.startsWith('f')&&st[k]){
+   const cb='CB'+k.at(-1);
+   if(st[cb]){setDevice(cb,0);record('PROTEÇÃO',cb+' · abertura por falha térmica simulada')}
+  }
+ }
+ $('scenarioResult').textContent='Cenário aplicado.';
+ record('CENÁRIO',$('scenario').selectedOptions[0].text+' · '+(k==='comm'?(comm[view]?'comunicação restabelecida':'comunicação perdida'):k.startsWith('f')?(st[k]?'falha ativa':'temperatura normalizada'):(st[k]?'fonte disponível':'fonte indisponível')));
+ watch();draw();
+};
+$('rst').onclick=()=>{
+ Object.values(mv).forEach(item=>clearTimeout(item.timer));
+ clearTimeout(transfer?.timer);transfer=null;
+ st=init();mv={};spring={};transition={};comm={1:true,2:true};local=false;auto=true;point=null;
+ $('scenarioResult').textContent='Condições iniciais restauradas.';
+ record('SESSÃO','Simulador reiniciado · condições iniciais');watch();draw();
+};
+$('filter').onchange=refreshAlarms;
+$('alm').onclick=e=>{
+ const button=e.target.closest('[data-ack]');
+ if(!button)return;
+ const a=alarms.get(button.dataset.ack);
+ a.ack=true;record('RECONHECIMENTO',a.message);refreshAlarms();
+};
+$('export').onclick=()=>{
+ const csv=[['Sequência','Hora local','Tipo','Descrição'],...events.slice().reverse().map(e=>[e.id,e.time,e.kind,e.message])].map(row=>row.map(cell=>'"'+String(cell).replaceAll('"','""')+'"').join(';')).join('\r\n');
+ const url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));
+ const a=document.createElement('a');a.href=url;a.download='SCADA_SE_BG_Eventos.csv';a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+function setZoom(value){zoom=Math.min(200,Math.max(75,value));SV.style.width=zoom+'%';$('zreset').textContent=zoom+'%'}
+$('zin').onclick=()=>setZoom(zoom+25);
+$('zout').onclick=()=>setZoom(zoom-25);
+$('zreset').onclick=()=>setZoom(100);
+function initUrban(){
+ const element=id=>$('urban-'+id);
+ const initial=()=>({rl:true,isolate:true,tie:false,fault:false,locked:false,attempt:0,busy:false});
+ let state=initial(), timer;
+ const launch=document.createElement('button');
+ launch.textContent='Distribuição urbana';
+ launch.onclick=()=>$('urban').showModal();
+ element('back').onclick=()=>{
+  $('urban').close();
+  launch.focus();
+ };
+ document.querySelector('nav').append(launch);
+
+ function render(message){
+  const beta=state.rl&&!state.fault;
+  const gamma=state.tie||(beta&&state.isolate);
+  const power={a:'Alimentador A',b:beta?'Alimentador A':'',c:state.tie?'Alimentador B':gamma?'Alimentador A':'',d:'Alimentador B'};
+  for(const [id,source] of Object.entries(power)){
+   element(id).textContent=source?'Com tensão · '+source:'Sem tensão';
+  }
+  for(const [id,label] of [['rl','RL-A'],['isolate','Isolamento Beta–Gama'],['tie','Interligação NA']]){
+   const button=element(id);
+   button.classList.toggle('closed',state[id]);
+   button.classList.toggle('open',!state[id]);
+   button.textContent=label+' · '+(state[id]?'Fechado':'Aberto');
+   button.disabled=state.busy;
+  }
+  for(const id of ['transient','permanent']){
+   element(id).disabled=state.busy||state.locked||!state.rl;
+  }
+  element('status').textContent='RL-A · '+(state.locked?'Bloqueado':state.busy?'Temporizando':'Disponível')+' · Tentativas: '+state.attempt+'/2. '+message;
+ }
+ function event(message){
+  const item=document.createElement('li');
+  item.textContent=now()+' · '+message;
+  element('events').prepend(item);
+  render(message);
+ }
+ function fault(permanent){
+  state.fault=true;
+  state.rl=false;
+  state.busy=true;
+  state.attempt=0;
+  event('Proteção atuou e abriu RL-A.');
+  function retry(){
+   timer=setTimeout(()=>{
+    state.attempt++;
+    if(!permanent)state.fault=false;
+    state.rl=true;
+    event('RL-A fechou na tentativa '+state.attempt+'.');
+    if(!state.fault){
+     state.busy=false;
+     event('Tensão restabelecida após falta transitória.');
+     return;
+    }
+    timer=setTimeout(()=>{
+     state.rl=false;
+     event('RL-A reabriu por persistência da falta.');
+     if(state.attempt<2){retry();return}
+     state.busy=false;
+     state.locked=true;
+     event('RL-A bloqueado. Isole Beta antes de transferir Gama.');
+    },450);
+   },1300);
+  }
+  retry();
+ }
+ element('transient').onclick=()=>fault(false);
+ element('permanent').onclick=()=>fault(true);
+ element('rl').onclick=()=>{
+  if(state.locked||(!state.rl&&state.tie&&state.isolate)){
+   event('Comando bloqueado: proteção em bloqueio ou risco de paralelismo.');
+   return;
+  }
+  state.rl=!state.rl;
+  event('Manobra de RL-A confirmada.');
+ };
+ element('isolate').onclick=()=>{
+  if(!state.isolate&&state.tie&&(state.rl||state.fault)){
+   event('Fechamento bloqueado: risco de paralelismo ou realimentação da falta.');
+   return;
+  }
+  state.isolate=!state.isolate;
+  event('Manobra da chave Beta–Gama confirmada.');
+ };
+ element('tie').onclick=()=>{
+  if(!state.tie&&state.isolate&&(state.rl||state.fault)){
+   event('Transferência bloqueada: abra a chave Beta–Gama para separar os trechos.');
+   return;
+  }
+  state.tie=!state.tie;
+  event(state.tie?'Gama transferido para o alimentador B.':'Interligação aberta.');
+ };
+ element('reset').onclick=()=>{
+  clearTimeout(timer);
+  state=initial();
+  element('events').replaceChildren();
+  event('Condições iniciais restauradas.');
+ };
+ render('Selecione uma falta em Beta para iniciar.');
+}
+function clock(){$('clk').textContent=new Date().toLocaleString('pt-BR')}
+clock();setInterval(clock,500);
+record('SESSÃO','Treinamento iniciado');watch();setView(1);
+initUrban();
+</script></body></html>
